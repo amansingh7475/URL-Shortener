@@ -15,8 +15,18 @@ const app = express();
 
 app.use(helmet());
 app.use(cors({ origin: env.frontendUrl, credentials: true }));
-app.use(express.json());
+app.use(express.json({ limit: "10kb" }));
 app.use(cookieParser());
+app.use((request, response, next) => {
+  if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS") {
+    const origin = request.get("origin");
+    if (origin && origin !== env.frontendUrl) {
+      response.status(403).json({ success: false, message: "Request origin is not allowed" });
+      return;
+    }
+  }
+  next();
+});
 app.use(morgan("dev"));
 app.use("/api/health", healthRouter);
 app.use("/api/auth", authRouter);

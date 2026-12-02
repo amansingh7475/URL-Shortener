@@ -7,6 +7,9 @@ const urlSchema = new Schema(
     shortUrl: { type: String, required: true },
     isActive: { type: Boolean, default: true },
     userId: { type: Schema.Types.ObjectId, ref: "User", default: null, index: true },
+    expiresAt: { type: Date, default: null, index: true },
+    passwordHash: { type: String, select: false },
+    isPasswordProtected: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

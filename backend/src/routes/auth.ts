@@ -3,6 +3,7 @@ import { Router } from "express";
 import { clearAuthCookie, createToken, setAuthCookie } from "../config/auth";
 import { User } from "../models/user";
 import { requireAuth } from "../middleware/auth";
+import { authRateLimiter } from "../config/rateLimit";
 
 const router = Router();
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -18,7 +19,7 @@ function validateCredentials(name: unknown, email: unknown, password: unknown, r
   return null;
 }
 
-router.post("/register", async (request, response, next) => {
+router.post("/register", authRateLimiter, async (request, response, next) => {
   const { name, email, password } = request.body as { name?: unknown; email?: unknown; password?: unknown };
   const validationError = validateCredentials(name, email, password, true);
   if (validationError) {
@@ -47,7 +48,7 @@ router.post("/register", async (request, response, next) => {
   }
 });
 
-router.post("/login", async (request, response, next) => {
+router.post("/login", authRateLimiter, async (request, response, next) => {
   const { email, password } = request.body as { email?: unknown; password?: unknown };
   const validationError = validateCredentials(undefined, email, password, false);
   if (validationError) {

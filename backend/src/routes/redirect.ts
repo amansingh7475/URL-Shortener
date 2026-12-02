@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { env } from "../config/env";
 import { Click } from "../models/click";
 import { Url } from "../models/url";
 import { getClickMetadata } from "../utils/clickMetadata";
@@ -11,6 +12,16 @@ router.get("/:shortCode", async (request, response, next) => {
 
     if (!url) {
       response.status(404).json({ success: false, message: "Short URL not found" });
+      return;
+    }
+
+    if (url.expiresAt && url.expiresAt.getTime() <= Date.now()) {
+      response.status(410).json({ success: false, message: "This short URL has expired" });
+      return;
+    }
+
+    if (url.isPasswordProtected || url.passwordHash) {
+      response.redirect(302, `${env.frontendUrl}/unlock/${encodeURIComponent(url.shortCode)}`);
       return;
     }
 

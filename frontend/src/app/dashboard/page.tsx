@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../components/AuthProvider";
 import { AnalyticsOverview, UrlAnalytics } from "../../components/AnalyticsPanel";
+import { QrCodePreview } from "../../components/QrCodePreview";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
-type DashboardUrl = { _id: string; originalUrl: string; shortCode: string; shortUrl: string; createdAt: string; isActive: boolean };
+type DashboardUrl = { _id: string; originalUrl: string; shortCode: string; shortUrl: string; createdAt: string; isActive: boolean; expiresAt?: string; isPasswordProtected?: boolean };
 type Pagination = { page: number; limit: number; total: number; totalPages: number };
 
 export default function DashboardPage() {
@@ -21,6 +22,7 @@ export default function DashboardPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [selectedAnalyticsId, setSelectedAnalyticsId] = useState<string | null>(null);
+  const [selectedQrId, setSelectedQrId] = useState<string | null>(null);
 
   const loadUrls = useCallback(async () => {
     if (!user) return;
@@ -95,9 +97,12 @@ export default function DashboardPage() {
           <button type="submit" className="rounded-lg border border-slate-700 px-5 py-3 font-medium text-slate-200 hover:border-cyan-400 hover:text-cyan-300">Search</button>
         </form>
         {urls.length > 0 && <label className="mt-4 block max-w-2xl text-sm text-slate-400">View URL analytics<select value={selectedAnalyticsId ?? ""} onChange={(event) => setSelectedAnalyticsId(event.target.value || null)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 text-slate-200 outline-none focus:border-cyan-400"><option value="">Select a URL</option>{urls.map((url) => <option key={url._id} value={url._id}>{url.shortCode} · {url.originalUrl}</option>)}</select></label>}
+        {urls.length > 0 && <label className="mt-4 block max-w-2xl text-sm text-slate-400">Generate a QR code<select value={selectedQrId ?? ""} onChange={(event) => setSelectedQrId(event.target.value || null)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 text-slate-200 outline-none focus:border-cyan-400"><option value="">Select a URL</option>{urls.map((url) => <option key={url._id} value={url._id}>{url.shortCode}</option>)}</select></label>}
+        {selectedQrId && <div className="mt-4 rounded-xl border border-slate-800 bg-slate-900 p-5"><QrCodePreview shortUrl={urls.find((url) => url._id === selectedQrId)?.shortUrl ?? ""} /></div>}
         {notice && <p className="mt-4 text-sm text-emerald-300" role="status">{notice}</p>}
         {error && <p className="mt-4 text-sm text-rose-300" role="alert">{error}</p>}
         <AnalyticsOverview />
+        {urls.length > 0 && <div className="mt-5 flex flex-wrap gap-2 text-xs">{urls.map((url) => { const expired = Boolean(url.expiresAt && new Date(url.expiresAt).getTime() <= Date.now()); return <span key={url._id} className={`rounded-full border px-3 py-1 ${expired ? "border-rose-900 text-rose-300" : "border-slate-700 text-slate-400"}`}>{url.shortCode}: {expired ? "Expired" : url.expiresAt ? `Expires ${new Date(url.expiresAt).toLocaleString()}` : "No expiry"}{url.isPasswordProtected ? " · Protected" : ""}</span>; })}</div>}
         <div className="mt-6 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
           {isLoading ? <div className="p-8 text-center text-slate-400">Loading your URLs...</div> : urls.length === 0 ? <div className="p-12 text-center"><p className="text-lg font-medium">{search ? "No URLs match your search" : "No shortened URLs yet"}</p><p className="mt-2 text-slate-400">{search ? "Try a different search term." : "Create your first short link from the home page."}</p></div> : <div className="divide-y divide-slate-800">{urls.map((url) => <article key={url._id} className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between"><div className="min-w-0"><p className="truncate text-slate-300" title={url.originalUrl}>{url.originalUrl}</p><div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"><a href={url.shortUrl} target="_blank" rel="noreferrer" className="text-cyan-400 hover:underline">{url.shortUrl}</a><span className="text-slate-500">Code: {url.shortCode}</span><span className="text-slate-500">{new Date(url.createdAt).toLocaleDateString()}</span></div></div><div className="flex shrink-0 gap-2"><button type="button" onClick={() => copyUrl(url.shortUrl)} className="rounded-md border border-slate-700 px-3 py-2 text-sm text-slate-200 hover:border-cyan-400 hover:text-cyan-300">Copy</button><button type="button" onClick={() => deleteUrl(url._id)} className="rounded-md border border-rose-900 px-3 py-2 text-sm text-rose-300 hover:bg-rose-950">Delete</button></div></article>)}</div>}
         </div>
